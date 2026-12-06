@@ -37,6 +37,56 @@ sys.excepthook = _global_excepthook
 
 
 # ============================================================
+#  markitdown 版本读取 + 异常中文提示
+#  （适配 v0.1.10 新增的 PDF / 压缩包资源上限）
+# ============================================================
+def _markitdown_version():
+    try:
+        from markitdown import __version__
+        return __version__
+    except Exception:
+        return "未知"
+
+
+def _describe_error(exc):
+    """把 markitdown 抛出的异常翻译成可读的中文提示"""
+    try:
+        from markitdown import (
+            ArchiveLimitExceeded,
+            MissingDependencyException,
+            ResourceLimitExceeded,
+            UnsupportedFormatException,
+        )
+    except Exception:
+        return str(exc)
+
+    # 注意：ArchiveLimitExceeded 继承自 ResourceLimitExceeded，必须先判断更具体的子类
+    if isinstance(exc, ArchiveLimitExceeded):
+        return (
+            "压缩包超出 markitdown 的解压上限：\n"
+            f"{exc}\n\n"
+            "v0.1.10 起对 ZIP 单文件体积、总解压体积、条目数与嵌套层数设置了上限，"
+            "如需放宽可在 app.py 中构造 ArchiveLimits 传入 MarkItDown(archive_limits=...)。"
+        )
+    if isinstance(exc, ResourceLimitExceeded):
+        return (
+            "文档超出 markitdown 的资源上限：\n"
+            f"{exc}\n\n"
+            "v0.1.10 起对 PDF 输入体积、单页/总字符数与输出长度设置了上限，"
+            "如需放宽可在 app.py 中构造 PdfLimits 传入 MarkItDown(pdf_limits=...)。"
+        )
+    if isinstance(exc, UnsupportedFormatException):
+        return f"不支持的文件格式：\n{exc}"
+    if isinstance(exc, MissingDependencyException):
+        return (
+            "缺少转换该格式所需的依赖：\n"
+            f"{exc}\n\n"
+            "请重新执行：pip install -r requirements.txt"
+        )
+    return str(exc)
+
+
+# ============================================================
 #  颜色常量 — 现代深色渐变主题
 # ============================================================
 class C:
@@ -65,11 +115,11 @@ class C:
 #  自定义无边框渐变标题栏
 # ============================================================
 class GradientHeader(QWidget):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, subtitle="智能文档转换"):
         super().__init__(parent)
         self.setFixedHeight(68)
         self._title = "MarkItDown"
-        self._subtitle = "智能文档转换"
+        self._subtitle = subtitle
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -402,7 +452,7 @@ class FileConversionWorker(QObject):
             result = md.convert(self.file_path)
             self.finished.emit(True, result.text_content, "")
         except Exception as e:
-            self.finished.emit(False, "", str(e))
+            self.finished.emit(False, "", _describe_error(e))
 
 
 # ============================================================
@@ -444,7 +494,7 @@ class TextConversionWorker(QObject):
             result = md.convert(tmp_path)
             self.finished.emit(True, result.text_content, "")
         except Exception as e:
-            self.finished.emit(False, "", str(e))
+            self.finished.emit(False, "", _describe_error(e))
         finally:
             # 清理临时文件
             if tmp_path and os.path.exists(tmp_path):
@@ -503,7 +553,9 @@ class MarkItDownApp(QMainWindow):
         root.setSpacing(0)
 
         # === 渐变标题栏 ===
-        self.header = GradientHeader(self)
+        self.header = GradientHeader(
+            self, subtitle=f"智能文档转换 · markitdown v{_markitdown_version()}"
+        )
         root.addWidget(self.header)
 
         # === 内容区 ===

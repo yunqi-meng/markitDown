@@ -2,6 +2,9 @@
 
 基于微软开源 [markitdown](https://github.com/microsoft/markitdown) 的 Windows 桌面客户端，将 PDF / Word / PPT / Excel / 图片等文档一键转换为干净的 Markdown。
 
+> 转换引擎已同步至上游 **markitdown v0.1.10**（2026-12-03 发布），依赖版本下限与上游保持一致。
+> 上游自 v0.1.10 起对 PDF 与 ZIP 增加了资源上限（输入体积、字符数、解压体积、条目数等），超限时程序会给出中文提示。
+
 ## 特性
 
 - **一键转换** — 拖拽文件或点击选择，一键转为 Markdown
@@ -49,6 +52,8 @@
 
 ### 方式二：从源码运行
 
+需要 Python 3.10 ~ 3.14（markitdown 0.1.10 要求 `>=3.10,<3.15`）。
+
 ```bash
 # 安装依赖
 pip install -r requirements.txt
@@ -94,7 +99,7 @@ python build.py
 ## 技术栈
 
 - **GUI 框架**：[PySide6](https://www.qt.io/qt-for-python) (Qt for Python)
-- **转换引擎**：[markitdown](https://github.com/microsoft/markitdown) by Microsoft
+- **转换引擎**：[markitdown](https://github.com/microsoft/markitdown) by Microsoft（v0.1.10）
 - **打包工具**：[PyInstaller](https://pyinstaller.org/)
 - **线程模型**：QThread + 信号槽，保证 UI 不卡顿
 

@@ -23,17 +23,18 @@ def install_dependencies():
 
     # --- markitdown 本体（不加 [all]，避免拉取 torch/whisper 等多 GB 依赖）---
     # 仅安装轻量级文档格式转换器
+    # 版本要求与 requirements.txt 保持一致：同步至上游 v0.1.10
     format_deps = [
-        "pdfminer.six",
-        "python-docx",
+        "pdfminer.six>=20251230",
+        "pdfplumber>=0.11.9",
         "python-pptx",
+        "pandas",
         "openpyxl",
-        "mammoth",
-        "pypdf",
-        "pdfplumber",
+        "mammoth>=1.12.2,<2",
         "beautifulsoup4",
         "lxml",
         "charset-normalizer",
+        "certifi>=2026.10.19",
     ]
 
     # 先装核心依赖（必须成功）
@@ -50,7 +51,7 @@ def install_dependencies():
         stderr=subprocess.DEVNULL,
     )
     subprocess.check_call(
-        [sys.executable, "-m", "pip", "install", "markitdown"]
+        [sys.executable, "-m", "pip", "install", "markitdown>=0.1.10"]
     )
 
     # 再装格式依赖（允许部分失败，不影响打包流程）
@@ -104,7 +105,7 @@ def build_exe():
     ]
 
     # ---- 隐藏导入：确保 markitdown 底层各转换器被完整打包 ----
-    # 根据 markitdown 0.1.7 实际包结构修正
+    # 根据 markitdown 0.1.10 实际包结构修正
     hidden_imports = [
         "markitdown",
         "markitdown._markitdown",
@@ -112,6 +113,8 @@ def build_exe():
         "markitdown._stream_info",
         "markitdown._uri_utils",
         "markitdown._exceptions",
+        "markitdown._archive",
+        "markitdown._pdf_limits",
         "markitdown.__about__",
         "markitdown.converters",
         "markitdown.converters._docx_converter",
@@ -129,20 +132,30 @@ def build_exe():
         "markitdown.converters._bing_serp_converter",
         "markitdown.converters._wikipedia_converter",
         "markitdown.converters._outlook_msg_converter",
+        "markitdown.converters._exiftool",
+        "markitdown.converters._llm_caption",
+        "markitdown.converters._audio_converter",
+        "markitdown.converters._transcribe_audio",
+        "markitdown.converters._youtube_converter",
+        "markitdown.converters._doc_intel_converter",
+        "markitdown.converters._cu_converter",
         "markitdown.converters._markdownify",
         "markitdown.converter_utils",
+        "markitdown.converter_utils._image",
+        "markitdown.converter_utils._pdf",
+        "markitdown.converter_utils._xlsx_images",
         "markitdown.converter_utils.docx",
         "markitdown.converter_utils.docx.pre_process",
+        "markitdown.converter_utils.docx._images",
         "markitdown.converter_utils.docx.math",
         "markitdown.converter_utils.docx.math.latex_dict",
         "markitdown.converter_utils.docx.math.omml",
         "numpy",
         "numpy.core",
+        "pandas",
         "openpyxl",
         "pptx",
-        "docx",
         "pdfplumber",
-        "pypdf",
         "pdfminer",
         "pdfminer.high_level",
         "mammoth",
@@ -155,6 +168,7 @@ def build_exe():
         "magika",
         "jinja2",
         "requests",
+        "certifi",
         "pydantic",
         "defusedxml",
         "markdownify",
@@ -201,12 +215,11 @@ def build_exe():
         "numpy",
         "onnxruntime",
         "magika",
+        "pandas",
         "openpyxl",
         "pptx",
-        "docx",
         "pdfminer",
         "pdfplumber",
-        "pypdf",
         "mammoth",
         "bs4",
         "lxml",
@@ -214,6 +227,7 @@ def build_exe():
         "defusedxml",
         "markdownify",
         "charset_normalizer",
+        "certifi",
     ]
 
     for pkg in collect_all_pkgs:
